@@ -1,0 +1,6 @@
+# Rekaman suara dan hasil render tidak disimpan di repo
+*.wav
+*.mp3
+*.m4a
+*.mp4
+.ipynb_checkpoints/
