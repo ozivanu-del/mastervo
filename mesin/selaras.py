@@ -4,6 +4,7 @@ import numpy as np
 
 SR = 16000
 LANGKAH = 160          # 10 ms
+JEDA_DALAM_KATA = 0.3  # detik
 
 
 def baca_suara(path, sr=SR):
@@ -70,30 +71,37 @@ def selaraskan(kata, x):
     INF = 1e18
     D = np.full((M + 1, N + 1), INF)
     P = np.zeros((M + 1, N + 1), int)
+    G = np.ones((M + 1, N + 1), int)                # jumlah potongan suara yang digabung
     D[0, 0] = 0
     for m in range(1, M + 1):
         for n in range(0, N + 1):
-            # potongan suara ke-m memuat kata p..n-1 (boleh kosong untuk bunyi napas)
-            p0 = 0
-            kiri = D[m - 1, p0:n + 1]
-            harap = (kum[n] - kum[p0:n + 1]) * laju
-            b = (harap - pjg[m - 1]) ** 2 / (0.05 + 0.25 * pjg[m - 1])
-            b[-1] += 0.15 + 3 * pjg[m - 1]
-            c = kiri + b
-            if m < M and n and n < N:
-                g = min(jeda[m - 1], 0.7)
-                c = c + (-2.5 * g * kuat[n - 1] if kuat[n - 1] else 5 * g)
-            q = int(np.argmin(c))
-            D[m, n], P[m, n] = c[q], p0 + q
-    batas, n = [], N
-    for m in range(M, 0, -1):
-        p = P[m, n]
-        batas.append((p, n, m - 1))
-        n = p
+            # potongan suara ke-m memuat kata p..n-1 (boleh kosong untuk bunyi napas).
+            # Dua potongan yang berdekatan boleh digabung, karena satu kata bisa terputus di tengah.
+            harap = (kum[n] - kum[:n + 1]) * laju
+            for g2 in (1, 2):
+                if g2 == 2 and (m < 2 or jeda[m - 2] > JEDA_DALAM_KATA):
+                    continue
+                pj = pjg[m - 1] if g2 == 1 else pjg[m - 2] + pjg[m - 1]
+                c = D[m - g2, :n + 1] + (harap - pj) ** 2 / (0.05 + 0.25 * pj)
+                if g2 == 1:
+                    c[-1] += 0.15 + 3 * pj
+                else:
+                    c[-1] = INF
+                    c = c + 5 * jeda[m - 2]
+                if m < M and n and n < N:
+                    g = min(jeda[m - 1], 0.7)
+                    c = c + (-2.5 * g * kuat[n - 1] if kuat[n - 1] else 5 * g)
+                q = int(np.argmin(c))
+                if c[q] < D[m, n]:
+                    D[m, n], P[m, n], G[m, n] = c[q], q, g2
+    batas, n, m = [], N, M
+    while m > 0:
+        p, g2 = P[m, n], G[m, n]
+        batas.append((p, n, seg[m - g2][0], seg[m - 1][1]))
+        n, m = p, m - g2
     hasil = [None] * N
-    for p, n, m in batas:
+    for p, n, a, b in batas:
         if n > p:
-            a, b = seg[m]
             s = kum[n] - kum[p]
             for i in range(p, n):
                 hasil[i] = (a + (b - a) * (kum[i] - kum[p]) / s, a + (b - a) * (kum[i + 1] - kum[p]) / s)
