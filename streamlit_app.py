@@ -69,7 +69,7 @@ def tampilkan_hasil(k):
             st.image(str(k.pratinjau))
             st.caption("Kalau ada adegan yang kurang pas, tambahkan label di naskah, lalu klik tombolnya lagi.")
             st.dataframe([{"No": a["no"], "Mulai (detik)": round(a["mulai"], 1), "Tempat": a["tempat"],
-                           "Tokoh": a["tokoh"] + (f" + {a['teman']['tokoh']}" if a["teman"] else ""), "Adegan": a["tata"],
+                           "Tokoh": a.get("tokoh", "henri") + (f" + {a['teman']['tokoh']}" if a.get("teman") else ""), "Adegan": a["tata"],
                            "Pose": a["pose"], "Emosi": a["emosi"], "Benda": ", ".join(b[0] for b in a["benda"]), "Teks": a["teks"]}
                           for a in k.adegan], hide_index=True)
 
