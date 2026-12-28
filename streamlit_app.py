@@ -16,11 +16,21 @@ Contoh: `[warung, menyapa, senang] Halo, apa kabar?`
 | | Label yang bisa dipakai |
 |---|---|
 | **Tempat** | kamar, pagi, jalan, taman, teras, tamu, warung, kantor, senja, fajar, pondok, malam |
-| **Pose Henri** | menyapa, menjelaskan, ide, berpikir, laptop, kotak, antar, berhasil, berdoa, dada, tunjuk, bahu, lesu |
-| **Adegan** | berdiri, dekat, duduk, berjalan, teman, hp, ramai, kasur |
+| **Pose Henri** | menyapa, menjelaskan, ide, berpikir, laptop, kotak, antar, berhasil, berdoa, dada, tunjuk, bahu, lesu, panik, ketiduran |
+| **Adegan** | berdiri, dekat, duduk, berjalan, teman, hp, ramai, kasur, meja, kursi kosong |
 | **Emosi** | netral, sedih, lelah, kaget, senang, senyum, tenang |
-| **Benda** | chat, hati, patah, jam, kalender, rumah, uang, kopi, koper, tanya, masjid, bunga, bintang, gunung, awan, centang, silang, orang, buku, api, matahari, tanpa benda |
+| **Benda** | chat, hati, patah, jam, kalender, rumah, uang, kopi, koper, tanya, masjid, bunga, bintang, gunung, awan, centang, silang, orang, buku, api, matahari, follow, bagikan, tanpa benda |
 | **Cuaca** | hujan, salju |
+| **Tokoh** | henri, pegawai, bos |
+
+**Tokoh:** tanpa label, pemerannya Henri. Tulis dua tokoh untuk menampilkan keduanya, misalnya
+`[kantor, henri, bos, meja, kaget] Bosnya datang.` Tokoh pertama yang memakai pose dan emosinya. Kalau menulis dua emosi atau dua pose,
+yang kedua untuk tokoh kedua. Dua tokoh bisa dipakai di adegan berdiri, dekat, teman, berjalan, meja, dan kursi kosong.
+
+- `datang`: tokoh berjalan masuk dari kanan. Kalau ada dua tokoh, yang masuk tokoh kedua.
+- `bicara`: mulut tokoh pertama bergerak. Tanpa label ini hanya mulut Henri yang bergerak, karena suaranya milik Henri.
+
+**Jam:** kalimat seperti "Jam sembilan, ..." otomatis menampilkan jam pukul 9.00. Bisa juga ditulis sendiri: `jam 9`, `jam 15.30`.
 
 **Pindah baris** untuk memisahkan kalimat, dan **beri baris kosong** untuk ganti bagian cerita.
 """
@@ -58,7 +68,8 @@ def tampilkan_hasil(k):
         with st.expander("Pratinjau adegan", expanded=not k.hasil.exists()):
             st.image(str(k.pratinjau))
             st.caption("Kalau ada adegan yang kurang pas, tambahkan label di naskah, lalu klik tombolnya lagi.")
-            st.dataframe([{"No": a["no"], "Mulai (detik)": round(a["mulai"], 1), "Tempat": a["tempat"], "Adegan": a["tata"],
+            st.dataframe([{"No": a["no"], "Mulai (detik)": round(a["mulai"], 1), "Tempat": a["tempat"],
+                           "Tokoh": a["tokoh"] + (f" + {a['teman']['tokoh']}" if a["teman"] else ""), "Adegan": a["tata"],
                            "Pose": a["pose"], "Emosi": a["emosi"], "Benda": ", ".join(b[0] for b in a["benda"]), "Teks": a["teks"]}
                           for a in k.adegan], hide_index=True)
 

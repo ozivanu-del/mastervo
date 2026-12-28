@@ -28,5 +28,5 @@ if __name__ == "__main__":
     suara.campur(a["vo"], r, a["mix"], a["efek"])
     if salah: print("⚠️ Label tidak dikenal, jadi dilewati: " + ", ".join(salah))
     if beda: print("⚠️ Naskah mungkin tidak sama dengan isi suara, atau audionya berisi musik. Dengarkan lagi audionya dan samakan naskahnya, supaya subtitle pas.")
-    for s in r["adegan"]: print(f"{s['no']:>2}. {s['mulai']:5.1f} dtk  [{', '.join(dict.fromkeys(z for z in (s['tempat'], s['tata'], s['pose'], s['emosi'], s['cuaca'], *[b[0] for b in s['benda']]) if z))}]  {s['teks']}")
+    for s in r["adegan"]: print(f"{s['no']:>2}. {s['mulai']:5.1f} dtk  [{', '.join(dict.fromkeys(z for z in (s['tempat'], s['tokoh'], s['teman'] and s['teman']['tokoh'], s['tata'], s['pose'], s['emosi'], s['cuaca'], *[b[0] for b in s['benda']]) if z))}]  {s['teks']}")
     print(f"Durasi video: {r['durasi']:.0f} detik")

@@ -49,6 +49,8 @@ BENDA = {
     "buku": "buku ilmu membaca sekolah kuliah catatan",
     "api": "semangat bangkit pantang menyala",
     "matahari": "matahari pagi cerah terang cahaya",
+    "follow": "follow ikuti",
+    "bagikan": "bagikan",
 }
 POSE = {
     "menyapa": "halo hai salam assalamualaikum perkenalkan",
@@ -84,6 +86,34 @@ for n in ("menjelaskan", "lesu", "dada", "tunjuk"):
 LABEL["dekat"] = ["tata"]
 LABEL["berdiri"] = ["tata"]
 LABEL["tanpa benda"] = ["kosong"]
+# Label di bawah ini hanya berlaku kalau ditulis, tidak pernah dipilih otomatis dari kata di naskah.
+for n in ("henri", "pegawai", "bos"):
+    LABEL[n] = ["tokoh"]
+for n in ("panik", "ketiduran"):
+    LABEL[n] = ["pose"]
+for n in ("meja", "kursi kosong"):
+    LABEL[n] = ["tata"]
+LABEL["bicara"], LABEL["datang"] = ["bicara"], ["datang"]
+
+
+def pukul(kata):
+    """["jam", "sembilan,"] -> "jam 9", ["jam", "setengah", "sembilan"] -> "jam 8.30". None kalau bukan penunjuk waktu."""
+    k = [re.sub(r"[^\w.:]", "", x.lower()).strip(".:") for x in kata[1:4]]
+    setengah = bool(k) and k[0] == "setengah"
+    k = k[setengah:]
+    if not k:
+        return None
+    if m := re.fullmatch(r"(\d{1,2})(?:[.:](\d\d))?", k[0]):
+        j, mnt = int(m[1]), int(m[2] or 0)
+    elif k[0] in SATUAN[1:]:
+        j, mnt = SATUAN.index(k[0]), 0
+        if k[1:2] == ["belas"] and kata[1 + setengah][-1].isalpha():
+            j += 10
+    else:
+        return None
+    if setengah:
+        j, mnt = (j or 24) - 1, 30
+    return f"jam {j}" + (f".{mnt:02d}" if mnt else "") if j < 25 and mnt < 60 else None
 
 
 def bersih(k):
@@ -152,6 +182,9 @@ def baca_naskah(isi):
         while (m := re.match(r"\[([^\]]*)\]\s*", baris)):
             for x in m.group(1).split(","):
                 x = re.sub(r"\s+", " ", x.strip().lower())
+                if x.startswith("jam ") and (p := pukul(x.split())):
+                    x = p
+                    LABEL[x] = ["benda"]
                 if x in LABEL:
                     label.append(x)
                 elif x:
@@ -223,6 +256,7 @@ DUDUK = {"taman", "teras", "tamu", "pondok", "senja", "jalan", "malam"}
 PUTAR_TEMPAT = ["taman", "tamu", "senja", "jalan", "teras", "pondok"]
 PUTAR_TATA = ["berdiri", "dekat", "duduk", "berdiri", "benda", "dekat"]
 PUTAR_POSE = ["menjelaskan", "dada", "tunjuk", "menjelaskan", "berpikir", "bahu"]
+TATA_BERDUA = {"berdiri", "dekat", "teman", "berjalan", "meja", "kursi kosong"}
 TRANSISI = ["zoom", "up", "side", "warm"]
 
 
@@ -261,6 +295,10 @@ def susun(potongan, waktu, habis):
         pose, pose_paksa = pilih("pose", POSE, False)
         tata, tata_paksa = pilih("tata", TATA, False)
         cuaca, _ = pilih("cuaca", CUACA)
+        # tokoh pertama jadi pemeran utama; emosi dan pose kedua yang ditulis menjadi milik tokoh kedua
+        tokoh = list(dict.fromkeys(x for x in lb if LABEL[x] == ["tokoh"])) or ["henri"]
+        kedua = lambda jenis, bawaan: ([x for x in lb if jenis in LABEL[x]] + [None, None])[1] or bawaan
+        teman = dict(tokoh=tokoh[1], emosi=kedua("emosi", "netral"), pose=kedua("pose", "diam")) if len(tokoh) > 1 else None
         awal, akhir = n, n + len(kt)
         n = akhir
 
@@ -269,7 +307,7 @@ def susun(potongan, waktu, habis):
             for x in (x for x in lb if "benda" in LABEL[x] and LABEL[x] != ["tata", "benda"]):
                 if x not in pakai and not (x in ("hp",) and tata == "hp"):
                     pakai.add(x)
-                    pos = next((q for nm, q in cari(kt, {x: BENDA[x]}, False)), 0)
+                    pos = next((q for nm, q in cari(kt, {x: BENDA[x.split()[0]]}, False)), 0)
                     benda.append((x, waktu[awal + pos][0]))
             if not benda:
                 for x, q in cari(kt, BENDA):
@@ -279,6 +317,9 @@ def susun(potongan, waktu, habis):
                     elif x not in pakai and len(benda) < 2 and not (x == "hati" and "patah" in pakai):
                         pakai.add(x)
                         benda.append((x, waktu[awal + q][0]))
+        # jam menunjuk waktu yang disebut di kalimat, misalnya "jam sembilan"
+        waktu_jam = next((w for q, k in enumerate(kt) if bersih(k) == "jam" and k[-1].isalpha() and (w := pukul(kt[q:]))), None)
+        benda = [(waktu_jam if x == "jam" and waktu_jam else x, w) for x, w in benda]
         lama = A[-1]["tata"] if A else None
         if tata == "kasur" and tempat not in ("kamar", "pagi", "malam"):
             tempat = "kamar"
@@ -291,6 +332,17 @@ def susun(potongan, waktu, habis):
             tata = tata if tempat == "jalan" else None
         if pose_paksa and not tata_paksa:
             tata = "berdiri"
+        if pose == "panik" and not e:
+            emosi = "kaget"
+        if pose == "ketiduran" and not tata_paksa:
+            tata = "meja" if tempat == "kantor" else "duduk"
+        if teman and tata == "duduk":
+            tata = "teman"
+        if teman and tata not in TATA_BERDUA:
+            if tata_paksa:
+                teman = None
+            else:
+                tata = "dekat" if lama == "berdiri" else "berdiri"
         if not tata:
             for k in range(len(PUTAR_TATA)):
                 c = PUTAR_TATA[(i + k) % len(PUTAR_TATA)]
@@ -306,13 +358,14 @@ def susun(potongan, waktu, habis):
         if kt[-1].rstrip("\"”'").endswith("?") and not pose_paksa and pose in ("menjelaskan", "tunjuk"):
             pose = "berpikir"
         # benda yang sudah menjadi pusat adegan tidak digambar dua kali
-        dobel = {"hp": {"hp"}, "teman": {"orang"}, "kasur": {"hp"}, "ramai": {"orang"}}.get(tata, set()) | \
+        dobel = {"hp": {"hp"}, "teman": {"orang"}, "kasur": {"hp"}, "ramai": {"orang"}, "meja": {"laptop"}}.get(tata, set()) | \
                 {"laptop": {"laptop"}, "kotak": {"kotak"}, "antar": {"kotak"}, "ide": {"ide"}}.get(pose if tata == "berdiri" else "", set())
         benda = [b for b in benda if b[0] not in dobel]
         if tata == "benda" and not benda:
             tata = "berdiri"
         A.append(dict(no=i + 1, w0=awal, w1=akhir, mulai=0 if i == 0 else round(max(waktu[awal][0] - 0.12, waktu[awal - 1][1] - 0.02), 3),
                       teks=" ".join(kt), tempat=tempat, emosi=emosi, pose=pose, tata=tata, cuaca=cuaca, benda=benda, angka=angka,
+                      tokoh=tokoh[0], teman=teman, bicara="bicara" in lb, datang="datang" in lb,
                       transisi="" if i == 0 else "fade" if ganti_par else TRANSISI[i % len(TRANSISI)]))
     for a, b in zip(A, A[1:] + [None]):
         a["selesai"] = b["mulai"] if b else habis

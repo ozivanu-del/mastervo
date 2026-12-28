@@ -59,6 +59,8 @@ def campur(vo, rencana, keluar, efek=True):
             if a["angka"]: taruh(a["mulai"] + .12, denting(784, 1.0), .10)
             if a["tata"] in ("berjalan", "ramai"):
                 for q in np.arange(a["mulai"] + .2, a["selesai"] - .1, PI_7): taruh(q, ketuk(), .13)
+            if a["datang"]:
+                for q in np.arange(a["mulai"] + .1, min(a["mulai"] + 1.1, a["selesai"]), .22): taruh(q, ketuk(), .2, .4)
             if a["tata"] == "hp":
                 for q in np.arange(a["mulai"] + .7, a["selesai"] - .2, 1.3): taruh(q, desir(.22, 700, 4000), .08)
         if rencana["penutup"]: taruh(rencana["akhir_vo"] + .4, debam(), .5); taruh(rencana["akhir_vo"] + .42, denting(523, 1.6), .09); taruh(rencana["akhir_vo"] + .5, denting(784, 1.4), .06)
