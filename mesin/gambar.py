@@ -43,6 +43,8 @@ def TW(c,s,size,font='Poppins'):
 
 HENRI=dict(skin='#F0B07E',hair='#231F22',shirt='#5F6F38',pants='#5A3A2B',shoe='#F4F1EC',beard=True,style='henri')
 TEMAN=dict(skin='#E3AE82',hair='#2A2228',shirt='#B9694A',pants='#3F4458',shoe='#D9D2C6',beard=False,style='peci')
+PEGAWAI=dict(skin='#F6C79C',hair='#3B2418',shirt='#F3F1EA',pants='#34405E',shoe='#3A3434',beard=False,style='pegawai',polos=True,dasi='#2F8F9D')
+BOS=dict(skin='#DDA078',hair='#A9A9B0',shirt='#7A2F40',pants='#2B2A36',shoe='#2A2224',beard=False,style='bos',polos=True,dasi='#E0A93B',jas=True)
 def lg(c,x0,y0,x1,y1,*st):
     g=cairo.LinearGradient(x0,y0,x1,y1)
     for k,col,a in st: g.add_color_stop_rgba(k,*C(col),a)
@@ -87,7 +89,22 @@ def head(c,P,t,emo='netral',talk=0,look=(0,0),blink=True,screen=0):
     elif emo=='kaget': el(c,lx,m+4,10,12); f(c,'#5A1B1A',1,mc,3)
     else: c.move_to(lx-18,m+2); c.line_to(lx+18,m+2); S(c,mc,5.5)
     hi='#5B5458'
-    if P['style']=='henri':
+    if P['style']=='pegawai':
+        for sx in(-1,1):
+            c.new_path(); c.move_to(sx*107,14); c.curve_to(sx*113,-20,sx*114,-60,sx*104,-88); c.line_to(sx*80,-84); c.curve_to(sx*94,-58,sx*97,-24,sx*98,4); c.close_path(); f(c,hr)
+        c.new_path(); c.move_to(-106,-56); c.curve_to(-118,-120,-78,-160,-20,-160); c.curve_to(50,-168,112,-130,107,-54); c.curve_to(96,-84,82,-98,60,-104); c.curve_to(20,-84,-30,-84,-62,-108); c.curve_to(-80,-94,-96,-80,-106,-56); c.close_path(); f(c,hr)
+        c.move_to(-60,-110); c.curve_to(-52,-136,-30,-148,0,-150); S(c,mix(hr,'#ffffff',.25),4,.8); c.move_to(-34,-104); c.curve_to(0,-98,40,-106,66,-128); S(c,mix(hr,'#ffffff',.18),4,.6)
+        for sx in(-1,1) if P.get('kacamata',True) else (): rr(c,sx*45+lx*.5-33,-14+ly*.5,66,50,20); f(c,'#DDF1FF',.16,'#23273B',6); c.move_to(sx*78+lx*.5,4+ly*.5); c.line_to(sx*106,0); S(c,'#23273B',6)
+        if P.get('kacamata',True): c.move_to(-12+lx*.5,6+ly*.5); c.curve_to(-6+lx*.5,ly*.5,6+lx*.5,ly*.5,12+lx*.5,6+ly*.5); S(c,'#23273B',6)
+    elif P['style']=='bos':
+        for sx in(-1,1):
+            c.new_path(); c.move_to(sx*106,28); c.curve_to(sx*126,0,sx*126,-60,sx*106,-88); c.curve_to(sx*96,-98,sx*86,-92,sx*84,-80); c.curve_to(sx*98,-52,sx*98,-20,sx*98,16); c.close_path(); f(c,hr,1,mix(hr,'#3a3a44',.4),2.5)
+            for y in(-60,-34,-8): c.move_to(sx*104,y); c.line_to(sx*114,y+14); S(c,mix(hr,'#ffffff',.45),3.5,.8)
+        for x0,b in((-44,-122),(-14,-130),(18,-128)): c.move_to(x0,b+4); c.curve_to(x0+10,b-16,x0+34,b-16,x0+48,b+2); S(c,hr,5,.9)
+        el(c,-40,-100,26,9); f(c,'#ffffff',.35)
+        for y in(-66,-52): c.move_to(-34+lx*.5,y); c.curve_to(-12+lx*.5,y-6,12+lx*.5,y-6,34+lx*.5,y); S(c,dk,3,.55)
+        c.new_path(); c.move_to(lx,58+ly*.6); c.curve_to(lx+18,52+ly*.6,lx+40,60,lx+50,76); c.curve_to(lx+30,76,lx+14,74,lx,69); c.curve_to(lx-14,74,lx-30,76,lx-50,76); c.curve_to(lx-40,60,lx-18,52+ly*.6,lx,58+ly*.6); c.close_path(); f(c,hr,1,mix(hr,'#3a3a44',.45),2.5)
+    elif P['style']=='henri':
         for sx in(-1,1):
             c.new_path(); c.move_to(sx*108,24); c.curve_to(sx*124,-10,sx*128,-62,sx*112,-96); c.curve_to(sx*98,-118,sx*78,-112,sx*68,-100); c.curve_to(sx*90,-78,sx*98,-46,sx*99,-14); c.curve_to(sx*100,0,sx*104,14,sx*108,24); c.close_path(); f(c,hr)
             for (x,y,r) in((112,-84,17),(121,-58,14),(119,-32,12)): c.new_sub_path(); c.arc(sx*x,y,r,0,2*PI); f(c,hr)
@@ -134,21 +151,32 @@ def person(c,x,y,s,P,t,emo='netral',aL=(10,4),aR=(10,4),legs='stand',talk=0,tilt
     def body(): c.new_path(); c.move_to(-94,18); c.curve_to(-104,-60,-116,-130,-112,-178); c.curve_to(-104,-216,-60,-226,-34,-232); c.line_to(34,-232); c.curve_to(60,-226,104,-216,112,-178); c.curve_to(116,-130,104,-60,94,18); c.close_path()
     body(); f(c,sh,1,se,4.5)
     c.save(); body(); c.clip()
-    for i in range(-110,111,13): c.move_to(i,-240); c.line_to(i*.92,30)
-    S(c,mix(sh,'#ffffff',.28),2.2,.38)
+    if not P.get('polos'):
+        for i in range(-110,111,13): c.move_to(i,-240); c.line_to(i*.92,30)
+        S(c,mix(sh,'#ffffff',.28),2.2,.38)
     g=cairo.LinearGradient(-110,0,110,0); g.add_color_stop_rgba(0,1,1,1,.10); g.add_color_stop_rgba(.5,0,0,0,0); g.add_color_stop_rgba(1,0,0,0,.20); c.set_source(g); c.paint()
     c.restore()
     rr(c,34,-166,54,56,7); S(c,se,3,.7); pl(c,[(-24,-236),(24,-236),(0,-190)]); f(c,mix(sk,'#5a2a1c',.12))
     c.move_to(0,-190); c.line_to(0,14); S(c,se,3.5)
     for yy in(-150,-100,-50): c.new_sub_path(); c.arc(0,yy,6.5,0,2*PI); f(c,'#87965A',1,se,2.5)
     for sx in(-1,1): pl(c,[(sx*22,-246),(sx*58,-224),(sx*36,-172),(0,-192)]); f(c,mix(sh,'#ffffff',.14),1,se,4)
+    if P.get('jas'):
+        pl(c,[(-40,-240),(40,-240),(0,-84)]); f(c,'#FBF8F0')
+        for sx in(-1,1): pl(c,[(sx*16,-248),(sx*42,-236),(sx*22,-204),(0,-222)]); f(c,'#FFFFFF',1,'#B9B2A8',3)
+    if P.get('dasi'):
+        td=C(P['dasi']); b=-96 if P.get('jas') else -46
+        pl(c,[(-13,-222),(13,-222),(9,-200),(-9,-200)]); f(c,td,1,mix(td,'#10131a',.4),3); pl(c,[(-9,-200),(9,-200),(19,b-18),(0,b),(-19,b-18)]); f(c,td,1,mix(td,'#10131a',.4),3)
+    if P.get('jas'):
+        for sx in(-1,1): pl(c,[(sx*40,-240),(sx*66,-226),(sx*72,-176),(sx*52,-164),(sx*58,-150),(0,-70)]); f(c,mix(sh,'#ffffff',.10),1,se,4)
+    elif P['style']=='pegawai':
+        rr(c,40,-150,44,56,6); f(c,'#ffffff',1,'#E2574C',4); el(c,62,-130,9,10); f(c,'#8FA8D0'); c.move_to(50,-108); c.line_to(74,-108); S(c,'#8FA8D0',4)
     # kepala
     c.save(); c.translate(0,-332+hd); c.rotate(math.radians(tilt)); c.scale(1.14,1.14); head(c,P,t,emo,talk,look,blink,screen); c.restore()
     hands={}
     for sx,(a1,a2) in((-1,aL),(1,aR)):
         r1,r2=math.radians(a1),math.radians(a2); X,Y=sx*98,-186
         ex,ey=X+sx*112*math.sin(r1),Y+112*math.cos(r1); hx_,hy=ex+sx*104*math.sin(r2),ey+104*math.cos(r2)
-        qx,qy=ex+sx*30*math.sin(r2),ey+30*math.cos(r2)
+        pj=74 if P.get('jas') else 30; qx,qy=ex+sx*pj*math.sin(r2),ey+pj*math.cos(r2)
         hx_,hy=ex+sx*92*math.sin(r2),ey+92*math.cos(r2); HX,HY=ex+sx*118*math.sin(r2),ey+118*math.cos(r2)
         for col,w in((ed,50),(sk,43)): c.move_to(ex,ey); c.line_to(hx_,hy); S(c,col,w)
         el(c,HX,HY,28,28); f(c,sk,1,ed,3.5); c.move_to(hx_,hy); c.line_to(ex,ey); S(c,sk,42)
@@ -267,11 +295,11 @@ def bedroom(c):
     rr(c,120,640,360,430,20); f(c,'#0F1534'); grad(c,140,660,320,390,((0,'#4C5BA8'),(.7,'#D98F8B'),(1,'#F5B98A'))); c.rectangle(294,650,12,410); f(c,'#0F1534'); c.rectangle(130,850,340,12); f(c,'#0F1534')
     pl(c,[(90,620),(220,620),(170,860),(130,1120),(90,1120)]); f(c,'#3E4A8C'); pl(c,[(510,620),(380,620),(430,860),(470,1120),(510,1120)]); f(c,'#3E4A8C')
     rr(c,690,680,230,170,12); f(c,'#3A447F',1,'#121738',8); heart(c,805,768,30,'#6B78C4')
-def bed(c,t,armup,emo,scr,x=0):
+def bed(c,t,armup,emo,scr,x=0,P=HENRI):
     rr(c,560,1000,440,470,50); f(c,'#6A4A3C',1,'#2A1B25',5) # kepala ranjang kanan
     rr(c,40,1240,960,230,46); f(c,'#E3E6F6',1,'#1A1F42',5); c.rectangle(70,1450,40,90); f(c,'#3B2630'); c.rectangle(930,1450,40,90); f(c,'#3B2630')
     rr(c,680,1130,290,150,64); f(c,'#FFFFFF',1,'#9AA3CF',4)
-    c.save(); c.translate(800,1130); c.rotate(math.radians(78)); c.scale(1.02,1.02); head(c,HENRI,t,emo,0,(-.6,0),screen=scr); c.restore()
+    c.save(); c.translate(800,1130); c.rotate(math.radians(78)); c.scale(1.02,1.02); head(c,P,t,emo,0,(-.6,0),screen=scr); c.restore()
     b=4*math.sin(t*2)
     c.new_path(); c.move_to(40,1390); c.line_to(40,1230); c.curve_to(120,1130+b,230,1150,330,1160+b); c.curve_to(450,1080+b,600,1080+b,690,1150); c.curve_to(735,1200,730,1270,712,1300); c.line_to(700,1470); c.line_to(80,1470); c.curve_to(50,1470,40,1440,40,1390); c.close_path(); f(c,'#6F7FC8',1,'#1A1F42',5)
     for a_,b_ in((200,1230),(400,1180),(560,1190)): c.move_to(a_,b_); c.curve_to(a_+30,b_+70,a_+10,b_+140,a_+50,b_+220); S(c,'#5565B0',7,.7)

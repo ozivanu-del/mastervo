@@ -115,7 +115,39 @@ def _chat(c, t):
     bubble(c, 34, 66, 150, 70, "#BFE3A6", (106, 120), r=26); rr(c, -20, 56, 104, 14, 7); f(c, "#6F9A5A"); c.restore()
 
 
-def _jam(c, t): jam(c, 0, 0, 100, t)
+def _jam(c, t, pukul=None):
+    """Tanpa pukul: jam biasa. Dengan pukul (menit sejak 00.00): jarum berputar lalu berhenti di waktu itu."""
+    if pukul is None: jam(c, 0, 0, 100, t); return
+    el(c, 0, 0, 126, 126); f(c, "#ffffff"); el(c, 0, 0, 114, 114); f(c, "#E2574C"); el(c, 0, 0, 98, 98); f(c, "#FFF8E8")
+    for i in range(12):
+        q = i * PI / 6
+        if i % 3: c.move_to(math.sin(q) * 82, -math.cos(q) * 82); c.line_to(math.sin(q) * 90, -math.cos(q) * 90); S(c, "#C9A98A", 5)
+        else: T(c, str(i or 12), math.sin(q) * 74, -math.cos(q) * 74 + 11, 32, "#5A3A2B")
+    m = pukul - 75 * (1 - out(pr(t, .1, .9)))
+    for q, l, w, k in ((m / 720, 44, 13, GELAP), (m / 60, 64, 9, GELAP)): q *= 2 * PI; c.move_to(0, 0); c.line_to(math.sin(q) * l, -math.cos(q) * l); S(c, k, w)
+    el(c, 0, 0, 10, 10); f(c, "#E2574C")
+    rr(c, -76, 104, 152, 58, 29); f(c, GELAP, 1, "#ffffff", 6); T(c, f"{pukul // 60}.{pukul % 60:02d}", 0, 146, 38, AMBAR)
+
+
+def _follow(c, t):
+    """Kartu akun dengan tombol Follow yang ditekan."""
+    p = pr(t, .9, .12) - pr(t, 1.05, .15); ikut = t > 1.05
+    rr(c, -156, -146, 312, 292, 44); f(c, "#ffffff"); wajah(c, 0, -52, 66, HENRI, t, "senang" if ikut else "senyum")
+    c.save(); c.translate(0, 82); c.scale(1 - .1 * p, 1 - .1 * p); rr(c, -130, -40, 260, 80, 40); f(c, "#4FB06A" if ikut else "#EE3D5E")
+    if ikut: c.move_to(-108, 2); c.line_to(-96, 14); c.line_to(-76, -10); S(c, "#ffffff", 9); T(c, "Mengikuti", 24, 13, 36, "#ffffff")
+    else: T(c, "+ Follow", 0, 15, 44, "#ffffff")
+    c.restore()
+    if ikut:
+        for i in range(3):
+            q = ((t - 1.05) * .7 + i / 3) % 1; heart(c, 112 + 26 * math.sin(q * 5 + i * 2), -80 - 130 * q, 17, "#EE3D5E", min(1, (1 - q) * 1.6))
+
+
+def _bagikan(c, t):
+    """Tombol bagikan dengan panah yang bergerak."""
+    g = 9 * abs(math.sin(t * 4)); el(c, 0, -34, 116, 116); f(c, "#ffffff"); el(c, 0, -34, 102, 102); f(c, "#2F8FE8")
+    c.save(); c.translate(g - 5, -34)
+    c.new_path(); c.move_to(-62, 48); c.curve_to(-58, -8, -30, -32, 8, -34); c.line_to(8, -64); c.line_to(66, -8); c.line_to(8, 46); c.line_to(8, 14); c.curve_to(-22, 12, -44, 22, -62, 48); c.close_path(); f(c, "#ffffff"); c.restore()
+    rr(c, -138, 62, 276, 78, 39); f(c, "#2F8FE8", 1, "#ffffff", 9); T(c, "Bagikan", 0, 115, 44, "#ffffff")
 
 
 def _kalender(c, t):
@@ -235,7 +267,8 @@ def laptop(c, x, y, s, t, belakang=False):
 
 GAMBAR = dict(hp=_ponsel, chat=_chat, hati=_hati, patah=_patah, jam=_jam, kalender=_kalender, rumah=_rumah, uang=_uang, kopi=_kopi, koper=_koper,
               laptop=_laptop, kotak=_kotak, ide=_ide, tanya=_tanya, masjid=_masjid, bunga=_bunga, bintang=_bintang, gunung=_gunung, awan=_awan,
-              centang=_centang, silang=_silang, orang=_orang, buku=_buku, api=_api, matahari=_matahari)
+              centang=_centang, silang=_silang, orang=_orang, buku=_buku, api=_api, matahari=_matahari,
+              follow=_follow, bagikan=_bagikan)
 
 
 def benda(c, a, t, titik, s=1.0):
@@ -243,34 +276,54 @@ def benda(c, a, t, titik, s=1.0):
         p = back(pr(t, tb - .1, .38))
         if p <= 0: continue
         c.save(); c.translate(x, y + 9 * math.sin((t - tb) * 2.2)); c.scale(p * s, p * s)
-        glow(c, 0, 0, 210, "#FFF1D0", .26); GAMBAR[nama](c, max(0, t - tb)); c.restore()
+        glow(c, 0, 0, 210, "#FFF1D0", .26); jenis, _, pukul = nama.partition(" ")          # "jam 9.30" -> jam, 9.30
+        if pukul: j, _, m = pukul.partition("."); _jam(c, max(0, t - tb), int(j) * 60 + int(m or 0))
+        else: GAMBAR[jenis](c, max(0, t - tb))
+        c.restore()
 
 
-# ---------- pose Henri (mengikuti character sheet) ----------
-def _jempol(c, hands):
-    for lebar, warna in ((32, "#A85F38"), (26, HENRI["skin"])):
+# ---------- tokoh ----------
+PEMAIN = dict(henri=HENRI, pegawai=PEGAWAI, bos=BOS)
+
+
+def pemain(a): return PEMAIN[a.get("tokoh", "henri")]
+
+
+def bicara(a, t, teman=False):
+    """Gerak mulut. Suaranya milik Henri, jadi tokoh lain diam kecuali adegannya berlabel "bicara"."""
+    if a.get("bicara"): return 0 if teman else mulut(t)
+    return mulut(t) if (a["teman"]["tokoh"] if teman else a.get("tokoh", "henri")) == "henri" else 0
+
+
+def sebagai_teman(a): return dict(a, tokoh=a["teman"]["tokoh"], emosi=a["teman"]["emosi"], pose=a["teman"]["pose"], teman=None)
+
+
+# ---------- pose (mengikuti character sheet Henri) ----------
+def _jempol(c, hands, P):
+    for lebar, warna in ((32, "#A85F38"), (26, P["skin"])):
         for s in (-1, 1): x, y = hands[s]; c.move_to(x - s * 8, y - 12); c.line_to(x - s * 12, y - 38)
         S(c, warna, lebar)
 
 
-def _jari(c, hands): x, y = hands[1]; c.move_to(x, y - 12); c.line_to(x + 3, y - 60); S(c, "#8A4A2A", 24); c.move_to(x, y - 12); c.line_to(x + 3, y - 60); S(c, HENRI["skin"], 18)
+def _jari(c, hands, P): x, y = hands[1]; c.move_to(x, y - 12); c.line_to(x + 3, y - 60); S(c, "#8A4A2A", 24); c.move_to(x, y - 12); c.line_to(x + 3, y - 60); S(c, P["skin"], 18)
 
 
-def _telapak(c, hands):
+def _telapak(c, hands, P):
     x, y = hands[1]
-    for lebar, warna in ((19, "#A85F38"), (14, HENRI["skin"])):
+    for lebar, warna in ((19, "#A85F38"), (14, P["skin"])):
         for q, r in ((-1.05, 44), (-.42, 60), (-.08, 66), (.26, 64), (.6, 54)): c.move_to(x + 16 * math.sin(q), y - 16 * math.cos(q)); c.line_to(x + r * math.sin(q), y - r * math.cos(q))
         S(c, warna, lebar)
 
 
-def _pegang(c, hands, x, y):
-    for s in (-1, 1): el(c, x[s], y, 27, 24); f(c, HENRI["skin"], 1, "#A85F38", 3.5)
+def _pegang(c, hands, x, y, P):
+    for s in (-1, 1): el(c, x[s], y, 27, 24); f(c, P["skin"], 1, "#A85F38", 3.5)
 
 
-def henri(c, x, y, s, a, t, look=(0, 0), bicara=True, **k):
-    """Henri berdiri dengan pose dari adegan. u = waktu sejak adegan mulai."""
+def berpose(c, x, y, s, a, t, look=(0, 0), talk=None, **k):
+    """Tokoh utama adegan berdiri dengan posenya. u = waktu sejak adegan mulai."""
+    P = pemain(a)
     u, e, pose = t - a["mulai"], a["emosi"], a["pose"]
-    m = mulut(t) if bicara else 0
+    m = bicara(a, t) if talk is None else talk
     g = out(min(1, u / .45)); w = math.sin(t * 3)
     L = R = (10, 4); tilt, hd, prop = 1.5 * math.sin(t * 1.3), 0, None
     if pose == "menyapa": R = (108 * g, 166 * g + 14 * math.sin(t * 9)); prop = _telapak; tilt = 3
@@ -280,39 +333,63 @@ def henri(c, x, y, s, a, t, look=(0, 0), bicara=True, **k):
     elif pose == "berhasil": L = R = (34 * g, 158 * g + 5 * math.sin(t * 6)); prop = _jempol
     elif pose == "berpikir": R = (-16 * g, -152 * g + 3 * w); L = (20, -70 * g); tilt = 6; look = (.5, -.8)
     elif pose == "dada": R = (22, -118 * g); tilt = 4
-    elif pose == "berdoa": L = R = (20, -128 * g); hd = 6; prop = lambda c, h: (rr(c, -25, -192, 50, 78, 22), f(c, HENRI["skin"], 1, "#A85F38", 3.5), c.move_to(0, -188), c.line_to(0, -120), S(c, "#A85F38", 3))
+    elif pose == "berdoa": L = R = (20, -128 * g); hd = 6; prop = lambda c, h, P: (rr(c, -25, -192, 50, 78, 22), f(c, P["skin"], 1, "#A85F38", 3.5), c.move_to(0, -188), c.line_to(0, -120), S(c, "#A85F38", 3))
+    elif pose == "panik":
+        L, R = ((100, 212 + 5 * math.sin(t * 13 + q)) for q in (0, 1.5)); tilt = 2.5 * math.sin(t * 11); look = (.8 * math.sin(t * 5), -.2); e = "kaget" if e == "netral" else e
+        prop = lambda c, h, P: air(c, 0, -420, 1.5, t)
+    elif pose == "ketiduran": e = "tenang"; tilt = 13 + 1.5 * w; hd = 12; prop = lambda c, h, P: zzz(c, 120, -470, t)
     elif pose == "bahu": L = R = (30, 100 * g + 6 * w); tilt = 6 * math.sin(t * 1.5)
     elif pose == "lesu": L = R = (7, 2); hd = 8; tilt = 5; look = (0, .8) if look == (0, 0) else look
-    elif pose == "laptop": L = R = (24, -52); look = (0, .8); prop = lambda c, h: (laptop(c, 0, -62, .95, t, True), _pegang(c, h, {-1: -84, 1: 84}, -56))
-    elif pose == "kotak": L = R = (26, -34); prop = lambda c, h: (_dus(c, 196, 104, 0, -30), _dus(c, 150, 74, 6, -134), _pegang(c, h, {-1: -92, 1: 92}, -52))
+    elif pose == "ketik": L = R = (20, -46 + 3 * math.sin(t * 16)); hd = 8 if e in ("lelah", "sedih") else 2
+    elif pose == "laptop": L = R = (24, -52); look = (0, .8); prop = lambda c, h, P: (laptop(c, 0, -62, .95, t, True), _pegang(c, h, {-1: -84, 1: 84}, -56, P))
+    elif pose == "kotak": L = R = (26, -34); prop = lambda c, h, P: (_dus(c, 196, 104, 0, -30), _dus(c, 150, 74, 6, -134), _pegang(c, h, {-1: -92, 1: 92}, -52, P))
     elif pose == "antar":
         R = (30, 22); L = (30, 40)
-        def prop(c, h):
-            x, y = h[-1]; c.new_sub_path(); c.arc(x, y + 14, 24, PI, 0); S(c, "#8A5A32", 7); rr(c, x - 58, y + 14, 116, 132, 8); f(c, "#D09A5E", 1, "#8A5A32", 5); _pegang(c, h, {-1: x, 1: x}, y)
-            x, y = h[1]; el(c, x + 6, y + 2, 66, 62); f(c, "#23273B", 1, "#0F1226", 5); c.save(); el(c, x + 6, y + 2, 66, 62); c.clip(); rr(c, x - 30, y - 22, 120, 44, 18); f(c, "#8FA8D0", .85); c.restore(); el(c, x - 34, y + 38, 24, 20); f(c, HENRI["skin"], 1, "#A85F38", 3.5)
+        def prop(c, h, P):
+            x, y = h[-1]; c.new_sub_path(); c.arc(x, y + 14, 24, PI, 0); S(c, "#8A5A32", 7); rr(c, x - 58, y + 14, 116, 132, 8); f(c, "#D09A5E", 1, "#8A5A32", 5); _pegang(c, h, {-1: x, 1: x}, y, P)
+            x, y = h[1]; el(c, x + 6, y + 2, 66, 62); f(c, "#23273B", 1, "#0F1226", 5); c.save(); el(c, x + 6, y + 2, 66, 62); c.clip(); rr(c, x - 30, y - 22, 120, 44, 18); f(c, "#8FA8D0", .85); c.restore(); el(c, x - 34, y + 38, 24, 20); f(c, P["skin"], 1, "#A85F38", 3.5)
     k.setdefault("tilt", tilt); k.setdefault("hd", hd)
-    person(c, x, y, s, HENRI, t, e, aL=L, aR=R, talk=m, look=look, prop=prop, **k)
+    person(c, x, y, s, P, t, e, aL=L, aR=R, talk=m, look=look, prop=prop and (lambda c, h: prop(c, h, P)), **k)
 
 
 # ---------- tata adegan ----------
+def zzz(c, x, y, t):
+    for i in range(3): q = (t * .45 + i / 3) % 1; T(c, "z", x + 70 * q, y - 150 * q, 44 + 40 * q, "#DDE4FF", a=(1 - q) * .9)
+
+
+def masuk(c, x, y, s, a, t, u, **k):
+    """Tokoh berjalan masuk dari kanan kalau adegannya berlabel "datang"."""
+    if a.get("datang") and u < 1.1: x += 620 * (1 - out(u / 1.1)); k["legs"] = "walk"
+    berpose(c, x, y, s, a, t, **k)
+
+
+def berdua(c, a, t, u, x1, x2, y, s, **k):
+    masuk(c, x2, y, s, dict(sebagai_teman(a), datang=a.get("datang")), t, u, look=(-.8, 0), talk=bicara(a, t, True), **k)
+    berpose(c, x1, y, s, a, t, look=(.8, 0), **k)
+
+
 def t_berdiri(c, a, t, u, D):
+    if a.get("teman"):
+        cam(c, 1.0 + .06 * u / D, 540, 1100); tempat(c, a, t); berdua(c, a, t, u, 290, 790, FEET[a["tempat"]], .98); cuaca(c, a, t); benda(c, a, t, [(540, 770), (900, 760)], .85); return
     fy = FEET[a["tempat"]]; n = len(a["benda"]); z = 1.0 + .07 * u / D
     x = 520 if n != 1 else 440
-    cam(c, z, 540, 1100); tempat(c, a, t); henri(c, x, fy, 1.06, a, t, look=(.7, -.5) if n and t > a["benda"][0][1] else (0, 0)); cuaca(c, a, t)
+    cam(c, z, 540, 1100); tempat(c, a, t); masuk(c, x, fy, 1.06, a, t, u, look=(.7, -.5) if n and t > a["benda"][0][1] else (0, 0)); cuaca(c, a, t)
     benda(c, a, t, [(790, 830)] if n == 1 else [(210, 830), (850, 830)], 1.05)
 
 
 def t_dekat(c, a, t, u, D):
     fy = FEET[a["tempat"]]; n = len(a["benda"]); z = 1.0 + .06 * u / D
+    if a.get("teman"):
+        c.save(); cam(c, 1.28 * z, 540, 1130); tempat(c, a, t); c.restore(); cam(c, z, 540, 1100); berdua(c, a, t, u, 270, 810, 1950, 1.36, shadow=False); cuaca(c, a, t); benda(c, a, t, [(540, 760), (900, 740)], .85); return
     c.save(); cam(c, 1.28 * z, 540, 1130); tempat(c, a, t); c.restore()
-    c.save(); cam(c, z, 540, 1100); henri(c, 520 if not n else 400, 2060, 1.75, a, t, shadow=False, look=(.7, -.3) if n and t > a["benda"][0][1] else (0, 0)); cuaca(c, a, t)
+    c.save(); cam(c, z, 540, 1100); berpose(c, 520 if not n else 400, 2060, 1.75, a, t, shadow=False, look=(.7, -.3) if n and t > a["benda"][0][1] else (0, 0)); cuaca(c, a, t)
     benda(c, a, t, [(840, 860), (850, 1180)], 1.05); c.restore()
 
 
 def t_benda(c, a, t, u, D):
     c.save(); cam(c, 1.12 + .05 * u / D, 540, 1000); tempat(c, a, t); c.restore(); cuaca(c, a, t)
     n = len(a["benda"]); benda(c, a, t, [(520, 900)] if n == 1 else [(320, 900), (720, 900)], 2.1 if n == 1 else 1.55)
-    b = 1 - out(min(1, u / .5)); henri(c, 520, 2130 + 260 * b, 1.25, dict(a, pose="bahu" if a["pose"] == "bahu" else "lesu" if a["pose"] == "lesu" else "diam"), t, look=(0, -.9), hd=0, shadow=False)
+    b = 1 - out(min(1, u / .5)); berpose(c, 520, 2130 + 260 * b, 1.25, dict(a, pose="bahu" if a["pose"] == "bahu" else "lesu" if a["pose"] == "lesu" else "diam"), t, look=(0, -.9), hd=0, shadow=False)
 
 
 def t_duduk(c, a, t, u, D):
@@ -320,14 +397,18 @@ def t_duduk(c, a, t, u, D):
     cam(c, z, 540, 1090); tempat(c, a, t)
     if a["tempat"] == "tamu": sofa(c, 520, fy - 30, 760)
     else: bench(c, 520, fy - 18, 560)
-    aR = (22, -118) if a["pose"] in ("dada", "berdoa") else (22, -22); m = mulut(t)
-    person(c, 520, fy, 1.05, HENRI, t, a["emosi"], legs="sit", aL=(22, -22), aR=aR, tilt=2.5 * math.sin(t * 1.4), hd=4 * math.sin(t * 1.7), talk=m)
+    if a["pose"] in ("panik", "ketiduran"): berpose(c, 520, fy, 1.05, a, t, legs="sit")
+    else:
+        aR = (22, -118) if a["pose"] in ("dada", "berdoa") else (22, -22)
+        person(c, 520, fy, 1.05, pemain(a), t, a["emosi"], legs="sit", aL=(22, -22), aR=aR, tilt=2.5 * math.sin(t * 1.4), hd=4 * math.sin(t * 1.7), talk=bicara(a, t))
     cuaca(c, a, t); benda(c, a, t, [(830, 800), (210, 820)], 1.0)
 
 
 def t_berjalan(c, a, t, u, D):
     fy = FEET[a["tempat"]]; q = u / D; cam(c, 1.06, 480 + 120 * q, 1090); tempat(c, a, t); s = math.sin(t * 7.2)
-    person(c, 260 + 470 * q, fy, 1.03, HENRI, t, a["emosi"], legs="walk", aL=(14 + 16 * s, 8), aR=(14 - 16 * s, 8), look=(.6, 0), talk=mulut(t)); cuaca(c, a, t)
+    jalan = dict(legs="walk", aL=(14 + 16 * s, 8), aR=(14 - 16 * s, 8), look=(.6, 0)); x = 260 + 470 * q
+    if a.get("teman"): x = 200 + 300 * q; person(c, x + 370, fy, 1.0, PEMAIN[a["teman"]["tokoh"]], t + .35, a["teman"]["emosi"], talk=bicara(a, t, True), **jalan)
+    person(c, x, fy, 1.03, pemain(a), t, a["emosi"], talk=bicara(a, t), **jalan); cuaca(c, a, t)
     benda(c, a, t, [(800, 800), (250, 800)], 1.0)
 
 
@@ -335,7 +416,7 @@ def t_hp(c, a, t, u, D):
     """Henri menatap HP, layar besar di sampingnya bergulir."""
     c.save(); cam(c, 1.03 + .05 * u / D, 540, 1080); tempat(c, a, t)
     b = 1 - out(min(1, u / .45)); w, h = 430, 700
-    person(c, 285, FEET[a["tempat"]] + 10, 1.0, HENRI, t, a["emosi"], aL=(16, -108), aR=(16, -108), ph="both", look=(.5, .8), screen=.8, tilt=4, hd=6)
+    person(c, 285, FEET[a["tempat"]] + 10, 1.0, pemain(a), t, a["emosi"], aL=(16, -108), aR=(16, -108), ph="both", look=(.5, .8), screen=.8, tilt=4, hd=6)
     big_phone(c, 760 + 500 * b, 1060, w, h, .04 + .01 * math.sin(t * 1.3)); y = sum(ease(pr(u, .7 + i * 1.3, .4)) for i in range(int(D) + 1)) * 460
     c.save(); c.scale(.67, .67)
     for i in range(int(D) + 3):
@@ -348,9 +429,11 @@ def t_teman(c, a, t, u, D):
     fy = FEET[a["tempat"]]; cam(c, 1.0 + .09 * u / D, 540, 1090); tempat(c, a, t)
     if a["tempat"] == "tamu": sofa(c, 540, fy - 40, 940)
     else: bench(c, 540, fy - 20, 880, "#9C6A45")
-    e = a["emosi"]; dengar = e in ("tenang", "senyum", "netral"); b = .2 + .55 * abs(math.sin(t * 8)) * (mulut(t) > .1)
-    person(c, 310, fy, .99, HENRI, t, "senyum" if e == "netral" else e, legs="sit", aL=(20, -20), aR=(24, -24) if dengar else (30, 62 + 10 * math.sin(t * 5)), look=(.9, 0), tilt=5 + (2.2 * math.sin(t * 4.5) if dengar else 0), talk=0 if dengar else mulut(t))
-    person(c, 760, fy, .99, TEMAN, t + 1.3, "senyum", legs="sit", aR=(20, -20), aL=(30, 58 + 12 * math.sin(t * 5)) if dengar else (24, -24), look=(-.9, 0), tilt=-5, talk=b if dengar else 0)
+    kawan = a.get("teman"); e = a["emosi"]; dengar = e in ("tenang", "senyum", "netral"); b = .2 + .55 * abs(math.sin(t * 8)) * (mulut(t) > .1)
+    m1, m2 = (bicara(a, t), bicara(a, t, True)) if kawan else (0 if dengar else bicara(a, t), b if dengar else 0)
+    if kawan: dengar = m2 > 0 or (m1 == 0 and not a.get("bicara") and a.get("tokoh") != "henri")
+    person(c, 310, fy, .99, pemain(a), t, "senyum" if e == "netral" else e, legs="sit", aL=(20, -20), aR=(24, -24) if dengar else (30, 62 + 10 * math.sin(t * 5)), look=(.9, 0), tilt=5 + (2.2 * math.sin(t * 4.5) if dengar else 0), talk=m1)
+    person(c, 760, fy, .99, PEMAIN[kawan["tokoh"]] if kawan else TEMAN, t + 1.3, kawan["emosi"] if kawan and kawan["emosi"] != "netral" else "senyum", legs="sit", aR=(20, -20), aL=(30, 58 + 12 * math.sin(t * 5)) if dengar else (24, -24), look=(-.9, 0), tilt=-5, talk=m2)
     p = back(pr(u, .35, .3)); x = 740 if dengar else 330
     if p > 0 and not a["benda"]: bubble(c, x, 850, 380, 190, "#FFF3DC" if dengar else "#ffffff", (x + (20 if dengar else -20), 1000), p=p); wave_txt(c, x - 150, 790, 300, 4, "#C79A6A", pr(u, .5, min(2.2, D * .6))); c.restore()
     cuaca(c, a, t); benda(c, a, t, [(x, 830), (540 + (540 - x) * 1.05, 830)], 1.0)
@@ -359,7 +442,7 @@ def t_teman(c, a, t, u, D):
 def t_ramai(c, a, t, u, D):
     k = ease(u / D); cam(c, 1.06 + .2 * k, 540, 1080 + 60 * k); tempat(c, a, t); fy = FEET[a["tempat"]]
     for i in range(7): v = (1 if i % 2 else -1) * (270 + 36 * i); sil(c, (i * 190 + v * u + 4000) % 1500 - 200, fy - 100, .88, i, t, v)
-    person(c, 540, fy - 20, 1.0, HENRI, t, "sedih" if a["emosi"] == "netral" else a["emosi"], look=(.9 * math.sin(t * 2.2), 0), tilt=3 * math.sin(t * 1.1))
+    person(c, 540, fy - 20, 1.0, pemain(a), t, "sedih" if a["emosi"] == "netral" else a["emosi"], look=(.9 * math.sin(t * 2.2), 0), tilt=3 * math.sin(t * 1.1))
     for i in range(3): v = (1 if i % 2 else -1) * (560 + 60 * i); sil(c, (i * 1100 + v * u + 6600) % 3300 - 900, fy + 260, 1.38, i + 5, t, v, col="#080B20")
     cuaca(c, a, t); benda(c, a, t, [(800, 800), (250, 800)], .95)
 
@@ -367,13 +450,54 @@ def t_ramai(c, a, t, u, D):
 def t_kasur(c, a, t, u, D):
     z = 1.32 - .26 * ease(min(1, u / 1.6)); cam(c, z, 600, 1130); pg = a["tempat"] == "pagi"
     bg(c, "pagi" if pg else "bed", pagi if pg else bedroom)
-    e = a["emosi"]; bed(c, t, 0, "tutup" if e == "tenang" else "lelah" if e == "netral" else e, 0)
+    e = a["emosi"]; bed(c, t, 0, "tutup" if e == "tenang" else "lelah" if e == "netral" else e, 0, P=dict(pemain(a), kacamata=False))
     if not pg and e == "tenang":
         for i in range(3): q = (t * .45 + i / 3) % 1; T(c, "z", 700 - 90 * q, 960 - 200 * q, 50 + 44 * q, "#DDE4FF", a=(1 - q) * .9)
     benda(c, a, t, [(560, 800), (800, 800)], .95)
 
 
-TATA = dict(berdiri=t_berdiri, dekat=t_dekat, benda=t_benda, duduk=t_duduk, berjalan=t_berjalan, hp=t_hp, teman=t_teman, ramai=t_ramai, kasur=t_kasur)
+def kursi(c, x, y):
+    """Kursi kantor dari depan. y = lantai."""
+    c.move_to(x, y - 150); c.line_to(x, y - 40); S(c, "#1A1D30", 22)
+    for dx in (-110, -56, 56, 110): c.move_to(x, y - 44); c.line_to(x + dx, y - 14); S(c, "#1A1D30", 14); el(c, x + dx, y - 8, 13, 12); f(c, "#0F1226")
+    rr(c, x - 128, y - 610, 256, 390, 58); f(c, "#2E8C84", 1, "#12403F", 6); rr(c, x - 98, y - 582, 196, 330, 42); f(c, "#3FA79D")
+    for yy in (-500, -400): c.move_to(x - 78, y + yy); c.line_to(x + 78, y + yy); S(c, "#2E8C84", 6)
+    rr(c, x - 146, y - 234, 292, 84, 34); f(c, "#3FA79D", 1, "#12403F", 6)
+    for s in (-1, 1): rr(c, x + s * 158 - 22, y - 330, 44, 120, 18); f(c, "#1F2A44", 1, "#0F1226", 4)
+
+
+def meja_kerja(c, x, y, w, tumpukan=0, layar=True, t=0):
+    """Meja kantor dari depan. Tumpukan = tinggi kertas (0 sampai 1)."""
+    rr(c, x - w / 2 + 24, y - 214, w - 48, 214, 8); f(c, "#8A5638", 1, "#4A2C22", 5); rr(c, x - w / 2 + 54, y - 180, w - 108, 140, 6); S(c, "#744530", 5)
+    rr(c, x - w / 2, y - 240, w, 36, 12); f(c, "#B87A50", 1, "#4A2C22", 5)
+    for s, n in ((-1, 3 + round(9 * tumpukan)), (1, round(7 * tumpukan))):
+        for i in range(n): rr(c, x + s * (w / 2 - 84) - 62 + (i * 37 % 13 - 6), y - 256 - i * 15, 124, 14, 3); f(c, ("#FFFDF5", "#EDE6D6", "#DCE6F6")[i % 3], 1, "#9A9284", 2)
+    if not tumpukan: cangkir(c, x + w / 2 - 80, y - 242, t, .8)
+    if layar: laptop(c, x, y - 252, .8, t, True)
+
+
+def t_meja(c, a, t, u, D):
+    """Tokoh utama duduk di balik meja kerja. Tokoh kedua berdiri di sampingnya."""
+    fy = FEET[a["tempat"]]; dua = a.get("teman"); n = len(a["benda"]); x = 335 if dua else 520; tidur = a["pose"] == "ketiduran"
+    cam(c, 1.02 + .1 * ease(u / D), 540, 1130); tempat(c, a, t); kursi(c, x, fy - 40)
+    if tidur or a["pose"] in ("panik", "berpikir", "menyapa", "dada", "bahu", "tunjuk", "ide", "berhasil", "berdoa"): b = a
+    else: b = dict(a, pose="ketik")
+    berpose(c, x, fy - 96, 1.0, b, t, legs="sit", shadow=False, look=(.8, -.1) if dua else (0, .6) if b["pose"] == "ketik" else (0, 0))
+    meja_kerja(c, x, fy + 6, 600, 1 if a["emosi"] == "lelah" else 0, not tidur, t)
+    if dua: masuk(c, 815, fy + 24, .98, dict(sebagai_teman(a), datang=a.get("datang")), t, u, look=(-.8, .2), talk=bicara(a, t, True))
+    cuaca(c, a, t); benda(c, a, t, [(570 if dua else 840, 780), (200, 780)], .95)
+
+
+def t_kursi_kosong(c, a, t, u, D):
+    """Meja kerja dengan kursi yang ditinggalkan. Tokohnya berdiri di samping, menatap kursi itu."""
+    fy = FEET[a["tempat"]]; dua = a.get("teman"); x = 540 if dua else 700
+    cam(c, 1.0 + .08 * ease(u / D), 540, 1130); tempat(c, a, t); glow(c, x, fy - 460, 420, "#FFF1D0", .5); kursi(c, x, fy - 40); meja_kerja(c, x, fy + 6, 500 if dua else 560, 0, False, t)
+    if dua: masuk(c, 920, fy + 40, .92, dict(sebagai_teman(a), datang=a.get("datang")), t, u, look=(-.9, .2), talk=bicara(a, t, True))
+    berpose(c, 180 if dua else 235, fy + 40, .92 if dua else 1.0, a, t, look=(.9, .2)); cuaca(c, a, t); benda(c, a, t, [(x, 740), (260, 740)], .9)
+
+
+TATA = dict(berdiri=t_berdiri, dekat=t_dekat, benda=t_benda, duduk=t_duduk, berjalan=t_berjalan, hp=t_hp, teman=t_teman, ramai=t_ramai, kasur=t_kasur,
+            meja=t_meja, **{"kursi kosong": t_kursi_kosong})
 
 
 def adegan(c, a, t):
